@@ -1,0 +1,6 @@
+Roll.no,Name,Course,Section,SEM-1,SEM-2,SEM-3,SEM-4,SEM-5,SEM-6,SEM-7,SEM-8,Attendance (%),Result
+1,Student 001,B.Tech CSE,A,78,82,75,81,84,79,86,88,94,Pass
+2,Student 002,B.Tech CSE,A,66,71,69,74,72,76,78,80,88,Pass
+3,Student 003,B.Tech CSE,A,54,59,63,61,68,70,72,74,82,Pass
+4,Student 004,B.Tech CSE,A,42,48,45,53,57,55,60,62,76,Pass
+5,Student 005,B.Tech CSE,A,35,41,39,46,44,51,48,55,69,Fail

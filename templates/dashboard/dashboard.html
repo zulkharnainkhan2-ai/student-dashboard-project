@@ -1,0 +1,593 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}Dashboard - {{ student.name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .dashboard-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 2rem 0;
+        margin-bottom: 2rem;
+        border-radius: var(--border-radius);
+    }
+    
+    [data-theme="dark"] .dashboard-header {
+        background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    }
+    
+    .chart-container {
+        position: relative;
+        height: 400px;
+        padding: 1rem;
+    }
+    
+    @media (max-width: 768px) {
+        .chart-container {
+            height: 300px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Dashboard Header -->
+    <div class="dashboard-header fade-in-up">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="mb-2">
+                        <i class="bi bi-person-badge me-2"></i>
+                        {{ student.name }}
+                    </h1>
+                    <p class="mb-0 opacity-75">
+                        <i class="bi bi-hash me-1"></i>Roll No: {{ student.roll_no }} | 
+                        <i class="bi bi-book ms-2 me-1"></i>{{ student.course }} | 
+                        <i class="bi bi-bookmark ms-2 me-1"></i>Section {{ student.section }}
+                    </p>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    <a href="{% url 'download_report' %}" class="btn btn-light me-2">
+                        <i class="bi bi-download me-1"></i>
+                        Download Report
+                    </a>
+                    <a href="{% url 'logout' %}" class="btn btn-outline-light">
+                        <i class="bi bi-box-arrow-right me-1"></i>
+                        Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4 fade-in-up" style="animation-delay: 0.2s;">
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stat-card">
+                <i class="bi bi-graph-up-arrow stat-icon text-primary"></i>
+                <div class="stat-value">{{ statistics.average_score }}</div>
+                <div class="stat-label">Average Score</div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stat-card">
+                <i class="bi bi-trophy-fill stat-icon text-warning"></i>
+                <div class="stat-value">{{ statistics.max_score }}</div>
+                <div class="stat-label">Highest Score</div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stat-card">
+                <i class="bi bi-calendar-check-fill stat-icon text-success"></i>
+                <div class="stat-value">Sem {{ statistics.best_semester }}</div>
+                <div class="stat-label">Best Semester</div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 col-sm-6 mb-3">
+            <div class="stat-card">
+                   {% if performance_trend|lower == 'improving' %}
+                            <i class="bi bi-arrow-up-circle-fill stat-icon text-success"></i>
+                        {% elif performance_trend|lower == 'declining' %}
+                            <i class="bi bi-arrow-down-circle-fill stat-icon text-danger"></i>
+                        {% else %}
+                            <i class="bi bi-arrow-left-right-circle-fill stat-icon text-info"></i>
+                        {% endif %}
+
+                <div class="stat-value">{{ performance_trend }}</div>
+                <div class="stat-label">Trend</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content Row -->
+    <div class="row">
+        <!-- Left Column: Student Info & Attendance -->
+        <div class="col-lg-4 mb-4">
+            <!-- Student Information Card -->
+            <div class="card mb-4 fade-in-up" style="animation-delay: 0.3s;">
+                <div class="card-header">
+                    <i class="bi bi-info-circle me-2"></i>
+                    Student Information
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="text-muted small">Full Name</label>
+                        <div class="fw-semibold">{{ student.name }}</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="text-muted small">Roll Number</label>
+                        <div class="fw-semibold">{{ student.roll_no }}</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="text-muted small">Course</label>
+                        <div class="fw-semibold">{{ student.course }}</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="text-muted small">Section</label>
+                        <div class="fw-semibold">{{ student.section }}</div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="mb-2">
+                        <label class="text-muted small">Overall Result</label>
+                        <div>
+                            <span class="badge badge-custom 
+                                {% if student.result == 'Pass' %}
+                                    bg-success
+                                {% else %}
+                                    bg-danger
+                                {% endif %}">
+                                <i class="bi bi-{% if student.result == 'Pass' %}check-circle{% else %}x-circle{% endif %} me-1"></i>
+                                {{ student.result }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Attendance Card -->
+            <div class="card fade-in-up" style="animation-delay: 0.4s;">
+                <div class="card-header">
+                    <i class="bi bi-calendar-check me-2"></i>
+                    Attendance
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-3">
+                        <h2 class="mb-0">{{ student.attendance }}%</h2>
+                        <small class="text-muted">Overall Attendance</small>
+                    </div>
+                    
+                    <div class="progress">
+                        <div class="progress-bar 
+                            {% if student.attendance >= 75 %}
+                                bg-success
+                            {% elif student.attendance >= 60 %}
+                                bg-warning
+                            {% else %}
+                                bg-danger
+                            {% endif %}"
+                            role="progressbar" 
+                            style="width: {{ student.attendance }}%;"
+                            aria-valuenow="{{ student.attendance }}" 
+                            aria-valuemin="0" 
+                            aria-valuemax="100">
+                            {{ student.attendance }}%
+                        </div>
+                    </div>
+                    
+                    <div class="mt-3">
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle me-1"></i>
+                            {% if student.attendance >= 75 %}
+                                Excellent attendance! Keep it up.
+                            {% elif student.attendance >= 60 %}
+                                Good attendance, but try to improve.
+                            {% else %}
+                                Low attendance. Please improve.
+                            {% endif %}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Right Column: Performance Graph & Semester Details -->
+        <div class="col-lg-8">
+            <!-- Performance Graph -->
+            <div class="card mb-4 fade-in-up" style="animation-delay: 0.5s;">
+                <div class="card-header">
+                    <i class="bi bi-graph-up me-2"></i>
+                    Academic Performance
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Semester-wise Marks Table -->
+            <div class="card fade-in-up" style="animation-delay: 0.6s;">
+                <div class="card-header">
+                    <i class="bi bi-table me-2"></i>
+                    Semester-wise Performance
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Semester</th>
+                                    <th>Marks</th>
+                                    <th>Status</th>
+                                    <th>Grade</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <strong>Semester 1</strong>
+                                        {% if statistics.best_semester == 1 %}
+                                            <i class="bi bi-trophy-fill text-warning ms-1" title="Best Semester"></i>
+                                        {% endif %}
+                                        {% if statistics.worst_semester == 1 %}
+                                            <i class="bi bi-exclamation-triangle-fill text-danger ms-1" title="Needs Improvement"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>{{ student.sem1 }}</strong> / 100</td>
+                                    <td>
+                                        <span class="badge {% if student.sem1 >= 40 %}bg-success{% else %}bg-danger{% endif %}">
+                                            {% if student.sem1 >= 40 %}Pass{% else %}Fail{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if student.sem1 >= 80 %}<span class="text-success fw-semibold">A+</span>
+                                        {% elif student.sem1 >= 70 %}<span class="text-success">A</span>
+                                        {% elif student.sem1 >= 60 %}<span class="text-primary">B+</span>
+                                        {% elif student.sem1 >= 50 %}<span class="text-info">B</span>
+                                        {% elif student.sem1 >= 40 %}<span class="text-warning">C</span>
+                                        {% else %}<span class="text-danger">F</span>{% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Semester 2</strong>
+                                        {% if statistics.best_semester == 2 %}
+                                            <i class="bi bi-trophy-fill text-warning ms-1" title="Best Semester"></i>
+                                        {% endif %}
+                                        {% if statistics.worst_semester == 2 %}
+                                            <i class="bi bi-exclamation-triangle-fill text-danger ms-1" title="Needs Improvement"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>{{ student.sem2 }}</strong> / 100</td>
+                                    <td>
+                                        <span class="badge {% if student.sem2 >= 40 %}bg-success{% else %}bg-danger{% endif %}">
+                                            {% if student.sem2 >= 40 %}Pass{% else %}Fail{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if student.sem2 >= 80 %}<span class="text-success fw-semibold">A+</span>
+                                        {% elif student.sem2 >= 70 %}<span class="text-success">A</span>
+                                        {% elif student.sem2 >= 60 %}<span class="text-primary">B+</span>
+                                        {% elif student.sem2 >= 50 %}<span class="text-info">B</span>
+                                        {% elif student.sem2 >= 40 %}<span class="text-warning">C</span>
+                                        {% else %}<span class="text-danger">F</span>{% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Semester 3</strong>
+                                        {% if statistics.best_semester == 3 %}
+                                            <i class="bi bi-trophy-fill text-warning ms-1" title="Best Semester"></i>
+                                        {% endif %}
+                                        {% if statistics.worst_semester == 3 %}
+                                            <i class="bi bi-exclamation-triangle-fill text-danger ms-1" title="Needs Improvement"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>{{ student.sem3 }}</strong> / 100</td>
+                                    <td>
+                                        <span class="badge {% if student.sem3 >= 40 %}bg-success{% else %}bg-danger{% endif %}">
+                                            {% if student.sem3 >= 40 %}Pass{% else %}Fail{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if student.sem3 >= 80 %}<span class="text-success fw-semibold">A+</span>
+                                        {% elif student.sem3 >= 70 %}<span class="text-success">A</span>
+                                        {% elif student.sem3 >= 60 %}<span class="text-primary">B+</span>
+                                        {% elif student.sem3 >= 50 %}<span class="text-info">B</span>
+                                        {% elif student.sem3 >= 40 %}<span class="text-warning">C</span>
+                                        {% else %}<span class="text-danger">F</span>{% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Semester 4</strong>
+                                        {% if statistics.best_semester == 4 %}
+                                            <i class="bi bi-trophy-fill text-warning ms-1" title="Best Semester"></i>
+                                        {% endif %}
+                                        {% if statistics.worst_semester == 4 %}
+                                            <i class="bi bi-exclamation-triangle-fill text-danger ms-1" title="Needs Improvement"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>{{ student.sem4 }}</strong> / 100</td>
+                                    <td>
+                                        <span class="badge {% if student.sem4 >= 40 %}bg-success{% else %}bg-danger{% endif %}">
+                                            {% if student.sem4 >= 40 %}Pass{% else %}Fail{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if student.sem4 >= 80 %}<span class="text-success fw-semibold">A+</span>
+                                        {% elif student.sem4 >= 70 %}<span class="text-success">A</span>
+                                        {% elif student.sem4 >= 60 %}<span class="text-primary">B+</span>
+                                        {% elif student.sem4 >= 50 %}<span class="text-info">B</span>
+                                        {% elif student.sem4 >= 40 %}<span class="text-warning">C</span>
+                                        {% else %}<span class="text-danger">F</span>{% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Semester 5</strong>
+                                        {% if statistics.best_semester == 5 %}
+                                            <i class="bi bi-trophy-fill text-warning ms-1" title="Best Semester"></i>
+                                        {% endif %}
+                                        {% if statistics.worst_semester == 5 %}
+                                            <i class="bi bi-exclamation-triangle-fill text-danger ms-1" title="Needs Improvement"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>{{ student.sem5 }}</strong> / 100</td>
+                                    <td>
+                                        <span class="badge {% if student.sem5 >= 40 %}bg-success{% else %}bg-danger{% endif %}">
+                                            {% if student.sem5 >= 40 %}Pass{% else %}Fail{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if student.sem5 >= 80 %}<span class="text-success fw-semibold">A+</span>
+                                        {% elif student.sem5 >= 70 %}<span class="text-success">A</span>
+                                        {% elif student.sem5 >= 60 %}<span class="text-primary">B+</span>
+                                        {% elif student.sem5 >= 50 %}<span class="text-info">B</span>
+                                        {% elif student.sem5 >= 40 %}<span class="text-warning">C</span>
+                                        {% else %}<span class="text-danger">F</span>{% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Semester 6</strong>
+                                        {% if statistics.best_semester == 6 %}
+                                            <i class="bi bi-trophy-fill text-warning ms-1" title="Best Semester"></i>
+                                        {% endif %}
+                                        {% if statistics.worst_semester == 6 %}
+                                            <i class="bi bi-exclamation-triangle-fill text-danger ms-1" title="Needs Improvement"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>{{ student.sem6 }}</strong> / 100</td>
+                                    <td>
+                                        <span class="badge {% if student.sem6 >= 40 %}bg-success{% else %}bg-danger{% endif %}">
+                                            {% if student.sem6 >= 40 %}Pass{% else %}Fail{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if student.sem6 >= 80 %}<span class="text-success fw-semibold">A+</span>
+                                        {% elif student.sem6 >= 70 %}<span class="text-success">A</span>
+                                        {% elif student.sem6 >= 60 %}<span class="text-primary">B+</span>
+                                        {% elif student.sem6 >= 50 %}<span class="text-info">B</span>
+                                        {% elif student.sem6 >= 40 %}<span class="text-warning">C</span>
+                                        {% else %}<span class="text-danger">F</span>{% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Semester 7</strong>
+                                        {% if statistics.best_semester == 7 %}
+                                            <i class="bi bi-trophy-fill text-warning ms-1" title="Best Semester"></i>
+                                        {% endif %}
+                                        {% if statistics.worst_semester == 7 %}
+                                            <i class="bi bi-exclamation-triangle-fill text-danger ms-1" title="Needs Improvement"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>{{ student.sem7 }}</strong> / 100</td>
+                                    <td>
+                                        <span class="badge {% if student.sem7 >= 40 %}bg-success{% else %}bg-danger{% endif %}">
+                                            {% if student.sem7 >= 40 %}Pass{% else %}Fail{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if student.sem7 >= 80 %}<span class="text-success fw-semibold">A+</span>
+                                        {% elif student.sem7 >= 70 %}<span class="text-success">A</span>
+                                        {% elif student.sem7 >= 60 %}<span class="text-primary">B+</span>
+                                        {% elif student.sem7 >= 50 %}<span class="text-info">B</span>
+                                        {% elif student.sem7 >= 40 %}<span class="text-warning">C</span>
+                                        {% else %}<span class="text-danger">F</span>{% endif %}
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <strong>Semester 8</strong>
+                                        {% if statistics.best_semester == 8 %}
+                                            <i class="bi bi-trophy-fill text-warning ms-1" title="Best Semester"></i>
+                                        {% endif %}
+                                        {% if statistics.worst_semester == 8 %}
+                                            <i class="bi bi-exclamation-triangle-fill text-danger ms-1" title="Needs Improvement"></i>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>{{ student.sem8 }}</strong> / 100</td>
+                                    <td>
+                                        <span class="badge {% if student.sem8 >= 40 %}bg-success{% else %}bg-danger{% endif %}">
+                                            {% if student.sem8 >= 40 %}Pass{% else %}Fail{% endif %}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if student.sem8 >= 80 %}<span class="text-success fw-semibold">A+</span>
+                                        {% elif student.sem8 >= 70 %}<span class="text-success">A</span>
+                                        {% elif student.sem8 >= 60 %}<span class="text-primary">B+</span>
+                                        {% elif student.sem8 >= 50 %}<span class="text-info">B</span>
+                                        {% elif student.sem8 >= 40 %}<span class="text-warning">C</span>
+                                        {% else %}<span class="text-danger">F</span>{% endif %}
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Performance Summary -->
+    <div class="row mt-4">
+        <div class="col-12">
+            <div class="card fade-in-up" style="animation-delay: 0.7s;">
+                <div class="card-header">
+                    <i class="bi bi-bar-chart me-2"></i>
+                    Performance Summary
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3 mb-3">
+                            <i class="bi bi-clipboard-data text-primary" style="font-size: 2rem;"></i>
+                            <h4 class="mt-2">{{ statistics.total_semesters }}</h4>
+                            <small class="text-muted">Total Semesters</small>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <i class="bi bi-check-circle text-success" style="font-size: 2rem;"></i>
+                            <h4 class="mt-2">{{ statistics.passing_percentage }}%</h4>
+                            <small class="text-muted">Passing Rate</small>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <i class="bi bi-arrow-down-circle text-danger" style="font-size: 2rem;"></i>
+                            <h4 class="mt-2">{{ statistics.min_score }}</h4>
+                            <small class="text-muted">Lowest Score</small>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <i class="bi bi-speedometer2 text-info" style="font-size: 2rem;"></i>
+                            <h4 class="mt-2">Sem {{ statistics.worst_semester }}</h4>
+                            <small class="text-muted">Focus Area</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Performance Chart
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('performanceChart').getContext('2d');
+        
+        // Data from Django template
+        const semesterLabels = {{ semester_labels|safe }};
+        const semesterMarks = {{ semester_marks|safe }};
+        
+        // Create gradient
+        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(79, 70, 229, 0.4)');
+        gradient.addColorStop(1, 'rgba(79, 70, 229, 0.0)');
+        
+        const chart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: semesterLabels,
+                datasets: [{
+                    label: 'Marks',
+                    data: semesterMarks,
+                    backgroundColor: gradient,
+                    borderColor: '#4f46e5',
+                    borderWidth: 3,
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 6,
+                    pointBackgroundColor: '#4f46e5',
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointHoverRadius: 8,
+                    pointHoverBackgroundColor: '#7c3aed',
+                    pointHoverBorderWidth: 3,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    },
+                    title: {
+                        display: true,
+                        text: 'Semester-wise Performance Trend',
+                        font: {
+                            size: 16,
+                            weight: 'bold'
+                        },
+                        padding: {
+                            bottom: 20
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                        padding: 12,
+                        titleFont: {
+                            size: 14
+                        },
+                        bodyFont: {
+                            size: 13
+                        },
+                        callbacks: {
+                            label: function(context) {
+                                return 'Marks: ' + context.parsed.y + ' / 100';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100,
+                        ticks: {
+                            stepSize: 20,
+                            callback: function(value) {
+                                return value;
+                            }
+                        },
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                }
+            }
+        });
+        
+        // Animate progress bar on load
+        setTimeout(function() {
+            const progressBar = document.querySelector('.progress-bar');
+            if (progressBar) {
+                progressBar.style.width = '0%';
+                setTimeout(function() {
+                    progressBar.style.width = '{{ student.attendance }}%';
+                }, 100);
+            }
+        }, 500);
+    });
+</script>
+{% endblock %}
